@@ -2,12 +2,16 @@
 
 A modular Hospital Management System built with **Python Flask**, **SQLAlchemy + MySQL**, and **HTML5 / CSS3 / JavaScript**.
 
-## Current Modules
+## Completed Modules
 
+- **Modern Hospital Dashboard**: Role-specific KPI cards, live department overview, quick actions, and interactive 30-day charts (`/dashboard`).
 - **Auth & RBAC**: `bcrypt` password hashing, CSRF protection, HTTP-only session cookies, and role-based access for `Admin`, `Doctor`, `Receptionist`, and `Patient`.
-- **Patient Management**: Auto-generated `HMS-P-XXXXX` MRN, patient registration, search/pagination, allergies, baseline notes, and ownership-safe portal profile editing.
+- **Patient Management**: Auto-generated `HMS-P-XXXXX` MRN, patient registration, search/pagination, allergies, baseline notes, visit history, and ownership-safe portal profile editing.
 - **Doctor, Department & Schedule Management**: Department CRUD, doctor onboarding, consultation fees, and overlap-safe weekly schedule blocks.
 - **Appointments & Consultations**: Real-time slot availability API, concurrent double-booking prevention, daily queue tokens, status lifecycle, vitals, diagnosis, and medical history.
+- **Pharmacy & Medicine Inventory**: Medicine catalog, batch & expiry tracking, low-stock/near-expiry alerts, multi-item prescriptions, atomic stock dispensing, and stock ledger.
+- **Billing & Payments**: Itemized invoices (auto-populated from consultation fees & dispensed medicines + custom charges), tax/discount math, partial & full payments, overpayment prevention, and printable receipts.
+- **Reports, Analytics & Audit Logs**: Date-filtered operational, financial, and pharmacy analytics, charts, CSV exports (`appointments`, `revenue`, `inventory`), and admin audit trail.
 
 ---
 

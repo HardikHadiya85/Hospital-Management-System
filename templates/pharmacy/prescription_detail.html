@@ -1,0 +1,98 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Prescription RX-{{ "%05d"|format(rx.id) }} — CareCore HMS{% endblock %}
+{% block page_title %}Prescription Details{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('pharmacy.prescriptions_view') }}" class="btn btn-outline btn-sm">&larr; All Prescriptions</a>
+
+    <div style="display: flex; gap: 8px;">
+        {% if rx.status == 'pending' and current_user.role in ['admin', 'receptionist'] %}
+        <form method="POST" action="{{ url_for('pharmacy.dispense_prescription_view', rx_id=rx.id) }}" style="margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-sm">Dispense &amp; Deduct Stock</button>
+        </form>
+        {% endif %}
+        {% if rx.status == 'pending' and current_user.role in ['admin', 'doctor', 'receptionist'] %}
+        <form method="POST" action="{{ url_for('pharmacy.cancel_prescription_view', rx_id=rx.id) }}" style="margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger-outline btn-sm">Cancel Rx</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<section class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+        <div>
+            <span class="mrn-code">RX-{{ "%05d"|format(rx.id) }}</span>
+            <h2 style="margin: 4px 0 0;">{{ rx.patient.full_name }} ({{ rx.patient.mrn }})</h2>
+        </div>
+        <span class="status-pill status-{{ rx.status }}">{{ rx.status.replace('_', ' ') }}</span>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-field">
+            <span class="label">Prescribing Doctor</span>
+            <strong>{{ rx.doctor.user.full_name }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Diagnosis</span>
+            <strong>{{ rx.consultation.diagnosis }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Issued On</span>
+            <strong>{{ rx.created_at.strftime('%Y-%m-%d %H:%M') }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Dispensed At</span>
+            <strong>{{ rx.dispensed_at.strftime('%Y-%m-%d %H:%M') if rx.dispensed_at else 'Pending' }}</strong>
+        </div>
+    </div>
+
+    {% if rx.notes %}
+    <p style="margin: 14px 0 0;"><strong>Notes:</strong> {{ rx.notes }}</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h3 class="card-title">Prescribed Medicines</h3>
+    <div class="table-wrap" style="margin-top: 12px;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Dosage &amp; Frequency</th>
+                    <th>Duration</th>
+                    <th>Prescribed</th>
+                    <th>Dispensed</th>
+                    <th>Available Stock</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in rx.items %}
+                <tr>
+                    <td>
+                        <strong>{{ item.medicine.name }}</strong>
+                        {% if item.instructions %}
+                        <div style="font-size: 12px; color: var(--color-text-muted);">{{ item.instructions }}</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.dosage }} &middot; {{ item.frequency }}</td>
+                    <td>{{ item.duration_days }} days</td>
+                    <td>{{ item.quantity_prescribed }}</td>
+                    <td>{{ item.quantity_dispensed }}</td>
+                    <td>
+                        {{ item.medicine.stock_quantity }}
+                        {% if item.medicine.expiry_date < today %}
+                        <span class="status-pill status-void">Expired</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -29,6 +29,18 @@
             {{ 'Edit Clinical Notes' if appt.consultation else 'Open Consultation' }}
         </a>
         {% endif %}
+
+        {% if appt.consultation and current_user.role in ['admin', 'doctor'] %}
+        <a href="{{ url_for('pharmacy.create_prescription_view', consultation_id=appt.consultation.id) }}" class="btn btn-outline btn-sm">
+            + Write Prescription
+        </a>
+        {% endif %}
+
+        {% if current_user.role in ['admin', 'receptionist'] and appt.status != 'cancelled' %}
+        <a href="{{ url_for('billing.create_view', appointment_id=appt.id) }}" class="btn btn-outline btn-sm">
+            + Generate Invoice
+        </a>
+        {% endif %}
     </div>
 </div>
 

@@ -46,27 +46,51 @@
             {% endif %}
             {% if role in ['admin', 'receptionist'] %}
             <a href="{{ url_for('patients.create_view') }}" class="btn btn-outline btn-sm">+ Register Patient</a>
-            <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">Patient Directory</a>
+            <a href="{{ url_for('billing.create_view') }}" class="btn btn-outline btn-sm">+ Create Invoice</a>
+            <a href="{{ url_for('pharmacy.inventory_view') }}" class="btn btn-outline btn-sm">Pharmacy Stock</a>
             {% elif role == 'doctor' %}
             <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">Patient Directory</a>
+            <a href="{{ url_for('pharmacy.prescriptions_view') }}" class="btn btn-outline btn-sm">Prescriptions</a>
                 {% if current_user.doctor_profile %}
                 <a href="{{ url_for('doctors.detail_view', doctor_id=current_user.doctor_profile.id) }}" class="btn btn-outline btn-sm">My Schedule</a>
                 {% endif %}
             {% elif role == 'patient' %}
             <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">My Medical Profile</a>
+            <a href="{{ url_for('pharmacy.prescriptions_view') }}" class="btn btn-outline btn-sm">My Prescriptions</a>
+            <a href="{{ url_for('billing.list_view') }}" class="btn btn-outline btn-sm">My Invoices</a>
             {% endif %}
             <a href="{{ url_for('doctors.list_view') }}" class="btn btn-outline btn-sm">Browse Doctors</a>
-            {% if role == 'admin' %}
-            <a href="{{ url_for('doctors.create_view') }}" class="btn btn-outline btn-sm">+ Add Doctor</a>
-            <a href="{{ url_for('doctors.departments_view') }}" class="btn btn-outline btn-sm">Departments</a>
+            {% if role in ['admin', 'doctor', 'receptionist'] %}
+            <a href="{{ url_for('reports.index_view') }}" class="btn btn-outline btn-sm">Analytics &amp; Reports</a>
             {% endif %}
         </div>
 
-        <ul style="color: var(--color-text-muted); padding-left: 20px; margin-bottom: 0;">
-            <li><strong>Active Now:</strong> Auth/RBAC, Patient Registry, Doctor Schedules, Slot-based Appointments &amp; Clinical Consultations.</li>
-            <li><strong>Next Module:</strong> Pharmacy Medicine Inventory &amp; Prescription Dispensing.</li>
-            <li><strong>Upcoming:</strong> Billing &amp; Payments, Analytics &amp; CSV Reports.</li>
-        </ul>
+        <p style="color: var(--color-text-muted); font-size: 13px; margin-bottom: 0;">
+            All core hospital modules (Auth &amp; RBAC, Patients, Doctors, Appointments, Consultations, Pharmacy, Billing, and Analytics) are active.
+        </p>
     </section>
 </div>
+
+<div class="grid-2" style="margin-top: 20px;">
+    <section class="card">
+        <h3 class="card-title">30-Day Appointment Status</h3>
+        <div id="dashboardStatusChart"><p class="kpi-sub">Loading chart...</p></div>
+    </section>
+
+    {% if role in ['admin', 'receptionist'] %}
+    <section class="card">
+        <h3 class="card-title">Recent Daily Collections</h3>
+        <div id="dashboardRevenueChart"><p class="kpi-sub">Loading chart...</p></div>
+    </section>
+    {% else %}
+    <section class="card">
+        <h3 class="card-title">30-Day Visits by Department</h3>
+        <div id="dashboardDeptChart"><p class="kpi-sub">Loading chart...</p></div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{{ url_for('static', filename='js/charts.js') }}"></script>
 {% endblock %}

@@ -1,0 +1,69 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Receipt {{ invoice.invoice_number }} — CareCore HMS{% endblock %}
+{% block page_title %}Payment Receipt{% endblock %}
+
+{% block content %}
+<div class="page-toolbar no-print">
+    <a href="{{ url_for('billing.detail_view', invoice_id=invoice.id) }}" class="btn btn-outline btn-sm">&larr; Back to Invoice</a>
+    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print / Save PDF</button>
+</div>
+
+<section class="card" style="max-width: 780px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--color-border); padding-bottom: 16px; margin-bottom: 18px;">
+        <div>
+            <h2 style="margin: 0; color: var(--color-primary);">CareCore Hospital Management System</h2>
+            <p style="margin: 4px 0 0; color: var(--color-text-muted); font-size: 13px;">Official Patient Billing Receipt</p>
+        </div>
+        <div style="text-align: right;">
+            <div class="mrn-code">{{ invoice.invoice_number }}</div>
+            <div style="font-size: 12px; color: var(--color-text-muted);">Issued: {{ invoice.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            <span class="status-pill status-{{ invoice.status }}" style="margin-top: 6px;">{{ invoice.status }}</span>
+        </div>
+    </div>
+
+    <div class="detail-grid" style="margin-bottom: 18px;">
+        <div class="detail-field">
+            <span class="label">Billed To</span>
+            <strong>{{ invoice.patient.full_name }}</strong>
+            <div style="font-size: 12px; color: var(--color-text-muted);">{{ invoice.patient.mrn }} &middot; {{ invoice.patient.phone }}</div>
+        </div>
+        <div class="detail-field">
+            <span class="label">Appointment Reference</span>
+            <strong>{{ invoice.appointment.appointment_code if invoice.appointment else 'Walk-in / Direct' }}</strong>
+        </div>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Qty</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in invoice.items %}
+            <tr>
+                <td>{{ item.description }}</td>
+                <td>{{ item.item_type|title }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                <td>${{ "%.2f"|format(item.line_total) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="summary-box">
+        <div class="summary-row"><span>Subtotal:</span><span>${{ "%.2f"|format(invoice.subtotal) }}</span></div>
+        <div class="summary-row"><span>Discount:</span><span>-${{ "%.2f"|format(invoice.discount_amount) }}</span></div>
+        <div class="summary-row"><span>Tax:</span><span>+${{ "%.2f"|format(invoice.tax_amount) }}</span></div>
+        <div class="summary-row total"><span>Total Billed:</span><span>${{ "%.2f"|format(invoice.total_amount) }}</span></div>
+        <div class="summary-row"><span>Amount Paid:</span><strong>${{ "%.2f"|format(invoice.amount_paid) }}</strong></div>
+        <div class="summary-row"><span>Balance Due:</span><strong>${{ "%.2f"|format(invoice.balance_due) }}</strong></div>
+    </div>
+</section>
+{% endblock %}

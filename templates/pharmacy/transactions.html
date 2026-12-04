@@ -1,0 +1,47 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Stock Ledger — CareCore HMS{% endblock %}
+{% block page_title %}Pharmacy Stock Transactions{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('pharmacy.inventory_view') }}" class="btn btn-outline btn-sm">&larr; Back to Inventory</a>
+</div>
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Medicine</th>
+                    <th>Type</th>
+                    <th>Change</th>
+                    <th>Performed By</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td>{{ tx.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td><strong>{{ tx.medicine.name }}</strong> ({{ tx.medicine.sku }})</td>
+                    <td><span class="role-badge">{{ tx.transaction_type.replace('_', ' ') }}</span></td>
+                    <td>
+                        <strong style="color: {{ 'var(--color-success)' if tx.quantity_change > 0 else 'var(--color-danger)' }};">
+                            {{ '+' if tx.quantity_change > 0 else '' }}{{ tx.quantity_change }}
+                        </strong>
+                    </td>
+                    <td>{{ tx.performed_by_user.full_name }}</td>
+                    <td>{{ tx.notes or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--color-text-muted); padding: 24px;">No stock movements recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

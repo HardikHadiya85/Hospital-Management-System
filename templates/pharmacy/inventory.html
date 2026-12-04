@@ -1,0 +1,118 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Pharmacy Inventory — CareCore HMS{% endblock %}
+{% block page_title %}Pharmacy &amp; Medicine Inventory{% endblock %}
+
+{% block content %}
+<section class="grid-kpi">
+    <article class="card">
+        <div class="kpi-label">Low Stock Alerts</div>
+        <div class="kpi-value" style="color: var(--color-warning);">{{ alerts.low_stock }}</div>
+        <div class="kpi-sub"><a href="{{ url_for('pharmacy.inventory_view', alert='low_stock') }}">View low-stock items</a></div>
+    </article>
+    <article class="card">
+        <div class="kpi-label">Expiring (&le; 60 Days)</div>
+        <div class="kpi-value" style="color: var(--color-info);">{{ alerts.expiring_soon }}</div>
+        <div class="kpi-sub"><a href="{{ url_for('pharmacy.inventory_view', alert='expiring') }}">Review expiring batches</a></div>
+    </article>
+    <article class="card">
+        <div class="kpi-label">Expired Batches</div>
+        <div class="kpi-value" style="color: var(--color-danger);">{{ alerts.expired }}</div>
+        <div class="kpi-sub"><a href="{{ url_for('pharmacy.inventory_view', alert='expired') }}">View expired stock</a></div>
+    </article>
+</section>
+
+<div class="page-toolbar">
+    <form class="filter-bar" method="GET" action="{{ url_for('pharmacy.inventory_view') }}">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search SKU, medicine, generic, category...">
+        <select name="alert">
+            <option value="">All Stock</option>
+            <option value="low_stock" {% if alert_filter == 'low_stock' %}selected{% endif %}>Low Stock</option>
+            <option value="expiring" {% if alert_filter == 'expiring' %}selected{% endif %}>Expiring Soon</option>
+            <option value="expired" {% if alert_filter == 'expired' %}selected{% endif %}>Expired</option>
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        {% if search or alert_filter %}
+        <a href="{{ url_for('pharmacy.inventory_view') }}" class="btn btn-outline btn-sm">Reset</a>
+        {% endif %}
+    </form>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <a href="{{ url_for('pharmacy.prescriptions_view') }}" class="btn btn-outline">Prescriptions</a>
+        {% if current_user.role in ['admin', 'receptionist'] %}
+        <a href="{{ url_for('pharmacy.transactions_view') }}" class="btn btn-outline">Stock Ledger</a>
+        <a href="{{ url_for('pharmacy.create_medicine_view') }}" class="btn btn-primary">+ Add Medicine</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>SKU / Batch</th>
+                    <th>Medicine</th>
+                    <th>Unit Price</th>
+                    <th>Stock</th>
+                    <th>Expiry Date</th>
+                    {% if current_user.role in ['admin', 'receptionist'] %}<th>Adjust &amp; Edit</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for med in medicines %}
+                <tr>
+                    <td>
+                        <span class="mrn-code">{{ med.sku }}</span>
+                        <div style="font-size: 12px; color: var(--color-text-muted);">{{ med.batch_number }}</div>
+                    </td>
+                    <td>
+                        <strong>{{ med.name }}</strong>
+                        <div style="font-size: 12px; color: var(--color-text-muted);">
+                            {{ med.generic_name or '' }}{% if med.category %} &middot; {{ med.category }}{% endif %}{% if med.dosage_form %} &middot; {{ med.dosage_form }}{% endif %}
+                        </div>
+                    </td>
+                    <td>${{ "%.2f"|format(med.unit_price) }}</td>
+                    <td>
+                        <strong>{{ med.stock_quantity }}</strong>
+                        <span style="font-size: 12px; color: var(--color-text-subtle);">/ min {{ med.reorder_level }}</span>
+                        {% if med.stock_quantity <= med.reorder_level %}
+                        <div><span class="status-pill status-pending">Low Stock</span></div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ med.expiry_date }}
+                        {% if med.expiry_date < today %}
+                        <div><span class="status-pill status-void">Expired</span></div>
+                        {% endif %}
+                    </td>
+                    {% if current_user.role in ['admin', 'receptionist'] %}
+                    <td>
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                            <form method="POST" action="{{ url_for('pharmacy.adjust_stock_view', med_id=med.id) }}" style="display: flex; gap: 4px; margin: 0;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <select name="transaction_type" style="width: 105px; padding: 5px 8px; font-size: 12px;">
+                                    <option value="purchase">+ Restock</option>
+                                    <option value="return">+ Return</option>
+                                    <option value="expired_writeoff">- Writeoff</option>
+                                </select>
+                                <input type="number" name="quantity" min="1" value="10" style="width: 68px; padding: 5px 8px; font-size: 12px;" required>
+                                <button type="submit" class="btn btn-outline btn-sm">Apply</button>
+                            </form>
+                            <a href="{{ url_for('pharmacy.edit_medicine_view', med_id=med.id) }}" class="btn btn-outline btn-sm">Edit</a>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--color-text-muted); padding: 28px;">
+                        No medicines found matching your filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -56,26 +56,40 @@
                     <span>Appointments</span>
                 </a>
 
-                {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
                 <div class="nav-section-label">Pharmacy & Finance</div>
-                <a href="#" class="nav-link disabled">
+                {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
+                <a href="{{ url_for('pharmacy.inventory_view') }}"
+                   class="nav-link {% if request.endpoint in ['pharmacy.inventory_view', 'pharmacy.create_medicine_view', 'pharmacy.edit_medicine_view', 'pharmacy.transactions_view'] %}active{% endif %}">
                     <span>Pharmacy Inventory</span>
-                    <span class="nav-pill">Next</span>
+                </a>
+                {% endif %}
+
+                {% if current_user %}
+                <a href="{{ url_for('pharmacy.prescriptions_view') }}"
+                   class="nav-link {% if request.endpoint in ['pharmacy.prescriptions_view', 'pharmacy.prescription_detail_view', 'pharmacy.create_prescription_view'] %}active{% endif %}">
+                    <span>Prescriptions</span>
                 </a>
                 {% endif %}
 
                 {% if current_user and current_user.role in ['admin', 'receptionist', 'patient'] %}
-                <a href="#" class="nav-link disabled">
-                    <span>Billing & Payments</span>
-                    <span class="nav-pill">Next</span>
+                <a href="{{ url_for('billing.list_view') }}"
+                   class="nav-link {% if request.blueprint == 'billing' %}active{% endif %}">
+                    <span>Billing &amp; Payments</span>
                 </a>
                 {% endif %}
 
                 {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
                 <div class="nav-section-label">Insights</div>
-                <a href="#" class="nav-link disabled">
-                    <span>Reports & Analytics</span>
-                    <span class="nav-pill">Next</span>
+                <a href="{{ url_for('reports.index_view') }}"
+                   class="nav-link {% if request.endpoint == 'reports.index_view' %}active{% endif %}">
+                    <span>Reports &amp; Analytics</span>
+                </a>
+                {% endif %}
+
+                {% if current_user and current_user.role == 'admin' %}
+                <a href="{{ url_for('reports.audit_logs_view') }}"
+                   class="nav-link {% if request.endpoint == 'reports.audit_logs_view' %}active{% endif %}">
+                    <span>Audit Logs</span>
                 </a>
                 {% endif %}
 

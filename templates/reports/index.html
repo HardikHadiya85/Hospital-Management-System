@@ -1,0 +1,133 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Reports &amp; Analytics — CareCore HMS{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <form class="filter-bar" method="GET" action="{{ url_for('reports.index_view') }}">
+        <label for="start_date" style="font-size: 12px;">From</label>
+        <input type="date" id="start_date" name="start_date" value="{{ summary.start_date.isoformat() }}">
+        <label for="end_date" style="font-size: 12px;">To</label>
+        <input type="date" id="end_date" name="end_date" value="{{ summary.end_date.isoformat() }}">
+        <button type="submit" class="btn btn-primary btn-sm">Apply Range</button>
+    </form>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        {% if current_user.role in ['admin', 'receptionist'] %}
+        <a href="{{ url_for('reports.export_view', report_type='appointments', start_date=summary.start_date.isoformat(), end_date=summary.end_date.isoformat()) }}" class="btn btn-outline btn-sm">Export Appointments CSV</a>
+        <a href="{{ url_for('reports.export_view', report_type='revenue', start_date=summary.start_date.isoformat(), end_date=summary.end_date.isoformat()) }}" class="btn btn-outline btn-sm">Export Revenue CSV</a>
+        <a href="{{ url_for('reports.export_view', report_type='inventory') }}" class="btn btn-outline btn-sm">Export Inventory CSV</a>
+        {% endif %}
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('reports.audit_logs_view') }}" class="btn btn-outline btn-sm">Audit Logs</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="grid-kpi">
+    <article class="card">
+        <div class="kpi-label">Appointments ({{ summary.start_date }} to {{ summary.end_date }})</div>
+        <div class="kpi-value">{{ summary.appointments.total }}</div>
+        <div class="kpi-sub">Completed: {{ summary.appointments.by_status.get('completed', 0) }}</div>
+    </article>
+
+    {% if summary.financial %}
+    <article class="card">
+        <div class="kpi-label">Total Billed</div>
+        <div class="kpi-value">${{ "%.2f"|format(summary.financial.total_billed) }}</div>
+        <div class="kpi-sub">{{ summary.financial.invoice_count }} invoice(s)</div>
+    </article>
+    <article class="card">
+        <div class="kpi-label">Total Collected</div>
+        <div class="kpi-value" style="color: var(--color-success);">${{ "%.2f"|format(summary.financial.total_collected) }}</div>
+        <div class="kpi-sub">{{ summary.financial.payment_count }} payment(s)</div>
+    </article>
+    <article class="card">
+        <div class="kpi-label">Inventory Valuation</div>
+        <div class="kpi-value">${{ "%.2f"|format(summary.pharmacy.inventory_valuation) }}</div>
+        <div class="kpi-sub">{{ summary.pharmacy.active_skus }} active SKUs</div>
+    </article>
+    {% endif %}
+</section>
+
+<div class="grid-2" style="margin-bottom: 20px;">
+    <section class="card">
+        <h3 class="card-title">Appointments by Department</h3>
+        <div id="reportDeptChart"></div>
+    </section>
+
+    <section class="card">
+        <h3 class="card-title">Appointments by Status</h3>
+        <div id="reportStatusChart"></div>
+    </section>
+</div>
+
+{% if summary.financial %}
+<div class="grid-2">
+    <section class="card">
+        <h3 class="card-title">Collections by Payment Method</h3>
+        <div id="reportMethodChart"></div>
+    </section>
+
+    <section class="card">
+        <h3 class="card-title">Top Prescribed Medicines &amp; Stock Alerts</h3>
+        <p class="kpi-sub">
+            Low stock: <strong>{{ summary.pharmacy.low_stock_items|length }}</strong> &middot;
+            Expiring / Expired (&le; 60d): <strong>{{ summary.pharmacy.expiring_items|length }}</strong>
+        </p>
+        <div class="table-wrap" style="margin-top: 12px;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Total Units Prescribed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for med_name, qty in summary.pharmacy.top_prescribed %}
+                    <tr>
+                        <td><strong>{{ med_name }}</strong></td>
+                        <td>{{ qty }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" style="color: var(--color-text-muted); text-align: center;">No prescription data yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+import { renderBarChart } from "{{ url_for('static', filename='js/charts.js') }}";
+
+renderBarChart(
+    "reportDeptChart",
+    {{ summary.appointments.by_department | map(attribute=0) | list | tojson }},
+    {{ summary.appointments.by_department | map(attribute=1) | list | tojson }},
+    { color: "#0f766e" }
+);
+
+renderBarChart(
+    "reportStatusChart",
+    {{ summary.appointments.by_status.keys() | list | tojson }},
+    {{ summary.appointments.by_status.values() | list | tojson }},
+    { color: "#0284c7" }
+);
+
+{% if summary.financial %}
+renderBarChart(
+    "reportMethodChart",
+    {{ summary.financial.by_method | map(attribute=0) | list | tojson }},
+    {{ summary.financial.by_method | map(attribute=1) | list | tojson }},
+    { color: "#15803d", prefix: "$" }
+);
+{% endif %}
+</script>
+{% endblock %}

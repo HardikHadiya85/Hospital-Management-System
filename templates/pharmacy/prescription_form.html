@@ -1,0 +1,107 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Write Prescription — CareCore HMS{% endblock %}
+{% block page_title %}Create Prescription{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('appointments.detail_view', appt_id=consultation.appointment_id) }}" class="btn btn-outline btn-sm">&larr; Back to Appointment</a>
+    <span class="mrn-code">{{ consultation.appointment.appointment_code }} &middot; {{ consultation.patient.full_name }}</span>
+</div>
+
+<section class="card" style="max-width: 920px;">
+    <h2 class="card-title">Prescribe Medicines</h2>
+    <p class="kpi-sub">Diagnosis: <strong>{{ consultation.diagnosis }}</strong></p>
+
+    <form method="POST" style="margin-top: 16px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div id="rxItemsContainer">
+            <div class="rx-item-row">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Medicine</label>
+                        <select name="medicine_id" required>
+                            <option value="">Select medicine</option>
+                            {% for med in medicines %}
+                            <option value="{{ med.id }}">{{ med.name }} (Stock: {{ med.stock_quantity }} &middot; ${{ "%.2f"|format(med.unit_price) }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Dosage</label>
+                        <input type="text" name="dosage" placeholder="e.g., 500mg" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Frequency</label>
+                        <input type="text" name="frequency" placeholder="e.g., 1-0-1 after meals" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Duration (Days)</label>
+                        <input type="number" name="duration_days" min="1" value="5" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Total Quantity</label>
+                        <input type="number" name="quantity_prescribed" min="1" value="10" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Instructions (Optional)</label>
+                        <input type="text" name="instructions" placeholder="Take with water">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-danger-outline btn-sm remove-rx-row">Remove Medicine</button>
+            </div>
+        </div>
+
+        <button type="button" id="addRxItemBtn" class="btn btn-outline btn-sm" style="margin-bottom: 16px;">+ Add Another Medicine</button>
+
+        <div class="form-group">
+            <label for="notes">Pharmacist / Patient Notes</label>
+            <textarea id="notes" name="notes" rows="2" placeholder="Optional dispensing or clinical notes"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Issue Prescription</button>
+    </form>
+</section>
+
+<template id="rxItemTemplate">
+    <div class="rx-item-row">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Medicine</label>
+                <select name="medicine_id" required>
+                    <option value="">Select medicine</option>
+                    {% for med in medicines %}
+                    <option value="{{ med.id }}">{{ med.name }} (Stock: {{ med.stock_quantity }} &middot; ${{ "%.2f"|format(med.unit_price) }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Dosage</label>
+                <input type="text" name="dosage" placeholder="e.g., 500mg" required>
+            </div>
+            <div class="form-group">
+                <label>Frequency</label>
+                <input type="text" name="frequency" placeholder="e.g., 1-0-1" required>
+            </div>
+            <div class="form-group">
+                <label>Duration (Days)</label>
+                <input type="number" name="duration_days" min="1" value="5" required>
+            </div>
+            <div class="form-group">
+                <label>Total Quantity</label>
+                <input type="number" name="quantity_prescribed" min="1" value="10" required>
+            </div>
+            <div class="form-group">
+                <label>Instructions (Optional)</label>
+                <input type="text" name="instructions" placeholder="Take with water">
+            </div>
+        </div>
+        <button type="button" class="btn btn-danger-outline btn-sm remove-rx-row">Remove Medicine</button>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/pharmacy.js') }}"></script>
+{% endblock %}

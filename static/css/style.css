@@ -539,6 +539,115 @@ textarea {
     background-color: var(--color-surface-muted);
 }
 
+/* Pharmacy, Billing, Charts & Print Receipt */
+.status-pending,
+.status-unpaid {
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+
+.status-partial,
+.status-partially_dispensed {
+    background-color: var(--color-info-bg);
+    color: var(--color-info);
+}
+
+.status-dispensed,
+.status-paid {
+    background-color: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.status-void {
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+
+.chart-bars {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.chart-row {
+    display: grid;
+    gap: 5px;
+}
+
+.chart-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.chart-label {
+    text-transform: capitalize;
+    color: var(--color-text-muted);
+}
+
+.chart-track {
+    height: 10px;
+    border-radius: 999px;
+    background-color: var(--color-bg);
+    overflow: hidden;
+}
+
+.chart-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.rx-item-row {
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-muted);
+    margin-bottom: 12px;
+}
+
+.summary-box {
+    margin-top: 16px;
+    margin-left: auto;
+    max-width: 320px;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.summary-row.total {
+    border-top: 1px solid var(--color-border);
+    padding-top: 8px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+@media print {
+    .sidebar,
+    .topbar,
+    .no-print {
+        display: none !important;
+    }
+
+    .main-wrapper {
+        margin-left: 0 !important;
+    }
+
+    body {
+        background-color: #ffffff;
+    }
+
+    .card {
+        border: none;
+        box-shadow: none;
+    }
+}
+
 input:focus,
 select:focus,
 textarea:focus {

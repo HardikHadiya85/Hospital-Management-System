@@ -1,0 +1,84 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Billing &amp; Payments — CareCore HMS{% endblock %}
+{% block page_title %}Billing &amp; Invoices{% endblock %}
+
+{% block content %}
+<section class="grid-kpi">
+    <article class="card">
+        <div class="kpi-label">Total Billed</div>
+        <div class="kpi-value">${{ "%.2f"|format(total_billed) }}</div>
+        <div class="kpi-sub">Active non-void invoices</div>
+    </article>
+    <article class="card">
+        <div class="kpi-label">Total Collected</div>
+        <div class="kpi-value" style="color: var(--color-success);">${{ "%.2f"|format(total_collected) }}</div>
+        <div class="kpi-sub">Settled payments</div>
+    </article>
+    <article class="card">
+        <div class="kpi-label">Outstanding Balance</div>
+        <div class="kpi-value" style="color: var(--color-warning);">${{ "%.2f"|format(total_outstanding) }}</div>
+        <div class="kpi-sub">Remaining due</div>
+    </article>
+</section>
+
+<div class="page-toolbar">
+    <form class="filter-bar" method="GET" action="{{ url_for('billing.list_view') }}">
+        {% if current_user.role != 'patient' %}
+        <input type="text" name="q" value="{{ search }}" placeholder="Search invoice #, patient, MRN...">
+        {% endif %}
+        <select name="status">
+            <option value="">All Statuses</option>
+            {% for st in statuses %}
+            <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st|title }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+    </form>
+
+    {% if current_user.role in ['admin', 'receptionist'] %}
+    <a href="{{ url_for('billing.create_view') }}" class="btn btn-primary">+ Create Invoice</a>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Patient</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td>
+                        <span class="mrn-code">{{ inv.invoice_number }}</span>
+                        <div style="font-size: 12px; color: var(--color-text-muted);">{{ inv.created_at.strftime('%Y-%m-%d') }}</div>
+                    </td>
+                    <td><strong>{{ inv.patient.full_name }}</strong> ({{ inv.patient.mrn }})</td>
+                    <td>${{ "%.2f"|format(inv.total_amount) }}</td>
+                    <td>${{ "%.2f"|format(inv.amount_paid) }}</td>
+                    <td><strong>${{ "%.2f"|format(inv.balance_due) }}</strong></td>
+                    <td><span class="status-pill status-{{ inv.status }}">{{ inv.status }}</span></td>
+                    <td>
+                        <a href="{{ url_for('billing.detail_view', invoice_id=inv.id) }}" class="btn btn-outline btn-sm">View</a>
+                        <a href="{{ url_for('billing.receipt_view', invoice_id=inv.id) }}" class="btn btn-outline btn-sm">Receipt</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--color-text-muted); padding: 28px;">No invoices found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
