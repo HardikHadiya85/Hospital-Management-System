@@ -627,6 +627,52 @@ textarea {
     font-weight: 700;
 }
 
+.hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.hub-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hub-card h3 {
+    margin: 0;
+    font-size: 15px;
+    color: var(--color-primary);
+}
+
+.hub-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.hub-links a {
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+.hub-links a:hover {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary-soft);
+    text-decoration: none;
+}
+
 @media print {
     .sidebar,
     .topbar,

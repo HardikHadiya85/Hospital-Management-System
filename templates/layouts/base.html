@@ -23,14 +23,13 @@
                     <span>Dashboard</span>
                 </a>
 
+                <div class="nav-section-label">Clinical &amp; Front Desk</div>
                 {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
-                <div class="nav-section-label">Clinical & Front Desk</div>
                 <a href="{{ url_for('patients.list_view') }}"
                    class="nav-link {% if request.blueprint == 'patients' %}active{% endif %}">
                     <span>Patients</span>
                 </a>
                 {% elif current_user and current_user.role == 'patient' %}
-                <div class="nav-section-label">My Care</div>
                 <a href="{{ url_for('patients.list_view') }}"
                    class="nav-link {% if request.blueprint == 'patients' %}active{% endif %}">
                     <span>My Medical Profile</span>
@@ -42,9 +41,6 @@
                    class="nav-link {% if request.endpoint in ['doctors.list_view', 'doctors.create_view', 'doctors.detail_view', 'doctors.edit_view'] %}active{% endif %}">
                     <span>Doctors &amp; Schedules</span>
                 </a>
-                {% endif %}
-
-                {% if current_user and current_user.role == 'admin' %}
                 <a href="{{ url_for('doctors.departments_view') }}"
                    class="nav-link {% if request.endpoint == 'doctors.departments_view' %}active{% endif %}">
                     <span>Departments</span>
@@ -85,11 +81,16 @@
                 </a>
                 {% endif %}
 
-                {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
                 <div class="nav-section-label">Insights</div>
+                {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
                 <a href="{{ url_for('reports.index_view') }}"
                    class="nav-link {% if request.endpoint == 'reports.index_view' %}active{% endif %}">
                     <span>Reports &amp; Analytics</span>
+                </a>
+                {% else %}
+                <a href="{{ url_for('appointments.list_view') }}"
+                   class="nav-link">
+                    <span>Visit Summary</span>
                 </a>
                 {% endif %}
 

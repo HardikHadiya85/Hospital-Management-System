@@ -14,6 +14,66 @@
     {% endfor %}
 </section>
 
+<section class="hub-grid" aria-label="Hospital Sections">
+    <article class="hub-card">
+        <h3>Overview</h3>
+        <div class="hub-links">
+            <a href="{{ url_for('dashboard.index') }}">Role Dashboard &amp; KPIs</a>
+            <a href="{{ url_for('main.health') }}">System &amp; MySQL Health</a>
+        </div>
+    </article>
+
+    <article class="hub-card">
+        <h3>Clinical &amp; Front Desk</h3>
+        <div class="hub-links">
+            <a href="{{ url_for('patients.list_view') }}">{{ 'My Medical Profile' if role == 'patient' else 'Patients Directory' }}</a>
+            <a href="{{ url_for('doctors.list_view') }}">Doctors &amp; Schedules</a>
+            <a href="{{ url_for('doctors.departments_view') }}">Departments</a>
+            <a href="{{ url_for('appointments.list_view') }}">Appointments &amp; Queue</a>
+        </div>
+    </article>
+
+    <article class="hub-card">
+        <h3>Pharmacy &amp; Finance</h3>
+        <div class="hub-links">
+            {% if role in ['admin', 'doctor', 'receptionist'] %}
+            <a href="{{ url_for('pharmacy.inventory_view') }}">Pharmacy Inventory</a>
+            {% endif %}
+            {% if role in ['admin', 'receptionist'] %}
+            <a href="{{ url_for('pharmacy.transactions_view') }}">Stock Ledger</a>
+            {% endif %}
+            <a href="{{ url_for('pharmacy.prescriptions_view') }}">Prescriptions</a>
+            {% if role in ['admin', 'receptionist', 'patient'] %}
+            <a href="{{ url_for('billing.list_view') }}">Billing &amp; Payments</a>
+            {% endif %}
+        </div>
+    </article>
+
+    <article class="hub-card">
+        <h3>Insights</h3>
+        <div class="hub-links">
+            {% if role in ['admin', 'doctor', 'receptionist'] %}
+            <a href="{{ url_for('reports.index_view') }}">Reports &amp; Analytics</a>
+            {% else %}
+            <a href="{{ url_for('appointments.list_view') }}">My Visit History</a>
+            {% endif %}
+            {% if role == 'admin' %}
+            <a href="{{ url_for('reports.audit_logs_view') }}">Security Audit Logs</a>
+            {% endif %}
+        </div>
+    </article>
+
+    <article class="hub-card">
+        <h3>Account</h3>
+        <div class="hub-links">
+            <a href="{{ url_for('auth.profile') }}">Profile &amp; Password</a>
+            {% if role == 'admin' %}
+            <a href="{{ url_for('auth.users_view') }}">Staff &amp; Users</a>
+            {% endif %}
+        </div>
+    </article>
+</section>
+
 <div class="grid-2">
     <section class="card">
         <h2 class="card-title">Active Hospital Departments</h2>
