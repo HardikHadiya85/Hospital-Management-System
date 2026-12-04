@@ -84,3 +84,33 @@ def test_login_post_success_and_failure(client, monkeypatch):
     )
     assert ok.status_code == 302
     assert ok.headers["Location"].endswith("/dashboard")
+
+
+def test_profile_update_and_admin_users_rbac(app, client, monkeypatch):
+    import pytest
+
+    users = {
+        1: SimpleNamespace(id=1, email="patient@hms.local", full_name="Liam", phone="555-0103", role="patient", is_active=True, last_login_at=None, patient_profile=None),
+        2: SimpleNamespace(id=2, email="admin@hms.local", full_name="Admin", phone="555-0100", role="admin", is_active=True, last_login_at=None, patient_profile=None),
+    }
+    monkeypatch.setattr(db.session, "get", lambda _model, uid: users.get(uid))
+    monkeypatch.setattr(db.session, "add", lambda _obj: None)
+    monkeypatch.setattr(db.session, "commit", lambda: None)
+    monkeypatch.setattr(auth_service, "list_users", lambda role_filter="", search="": list(users.values()))
+
+    # Patient blocked from /users, allowed to update own profile
+    with client.session_transaction() as sess:
+        sess["user_id"] = 1
+    assert client.get("/users").status_code == 403
+    assert client.get("/profile").status_code == 200
+    upd = client.post("/profile/update", data={"full_name": "Liam Updated", "phone": "+1-555-0188"}, follow_redirects=False)
+    assert upd.status_code == 302
+    assert users[1].full_name == "Liam Updated"
+
+    # Admin can access /users, cannot deactivate self
+    with client.session_transaction() as sess:
+        sess["user_id"] = 2
+    assert client.get("/users").status_code == 200
+    with app.app_context():
+        with pytest.raises(auth_service.AuthError, match="own"):
+            auth_service.toggle_user_active(users[2], actor_user=users[2])

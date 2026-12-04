@@ -1,0 +1,111 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Staff &amp; Users — CareCore HMS{% endblock %}
+{% block page_title %}User &amp; Staff Management{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <form class="filter-bar" method="GET" action="{{ url_for('auth.users_view') }}">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search name, email, phone...">
+        <select name="role">
+            <option value="">All Roles</option>
+            {% for r in ['admin', 'doctor', 'receptionist', 'patient'] %}
+            <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r|title }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        {% if search or role_filter %}
+        <a href="{{ url_for('auth.users_view') }}" class="btn btn-outline btn-sm">Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="grid-2" style="align-items: start;">
+    <section class="card" style="grid-column: span 1;">
+        <h2 class="card-title">All Registered Users</h2>
+        <div class="table-wrap" style="margin-top: 12px;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            <strong>{{ user.full_name }}</strong>
+                            <div style="font-size: 12px; color: var(--color-text-muted);">{{ user.email }}{% if user.phone %} &middot; {{ user.phone }}{% endif %}</div>
+                        </td>
+                        <td><span class="role-badge">{{ user.role }}</span></td>
+                        <td>
+                            <span class="status-pill {{ 'status-active' if user.is_active else 'status-inactive' }}">
+                                {{ 'Active' if user.is_active else 'Inactive' }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if user.id != current_user.id %}
+                            <form method="POST" action="{{ url_for('auth.toggle_user_view', user_id=user.id) }}" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline btn-sm">
+                                    {{ 'Deactivate' if user.is_active else 'Activate' }}
+                                </button>
+                            </form>
+                            {% else %}
+                            <span style="font-size: 12px; color: var(--color-text-subtle);">Current user</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--color-text-muted); padding: 24px;">No users found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">Create Staff Account</h2>
+        <p class="kpi-sub">Add an Administrator or Receptionist. (Use Doctors / Patients sections for clinical onboarding.)</p>
+
+        <form method="POST" action="{{ url_for('auth.users_view') }}" style="margin-top: 14px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="staff_name">Full Name</label>
+                <input type="text" id="staff_name" name="full_name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="staff_email">Email Address</label>
+                <input type="email" id="staff_email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="staff_phone">Phone Number</label>
+                <input type="tel" id="staff_phone" name="phone" placeholder="+1-555-0100">
+            </div>
+
+            <div class="form-group">
+                <label for="staff_role">Role</label>
+                <select id="staff_role" name="role" required>
+                    <option value="receptionist">Receptionist</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="staff_password">Initial Password</label>
+                <input type="password" id="staff_password" name="password" placeholder="Min 8 chars, upper, lower, digit" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Create Staff Account</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

@@ -59,8 +59,15 @@
                 <div class="nav-section-label">Pharmacy & Finance</div>
                 {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
                 <a href="{{ url_for('pharmacy.inventory_view') }}"
-                   class="nav-link {% if request.endpoint in ['pharmacy.inventory_view', 'pharmacy.create_medicine_view', 'pharmacy.edit_medicine_view', 'pharmacy.transactions_view'] %}active{% endif %}">
+                   class="nav-link {% if request.endpoint in ['pharmacy.inventory_view', 'pharmacy.create_medicine_view', 'pharmacy.edit_medicine_view'] %}active{% endif %}">
                     <span>Pharmacy Inventory</span>
+                </a>
+                {% endif %}
+
+                {% if current_user and current_user.role in ['admin', 'receptionist'] %}
+                <a href="{{ url_for('pharmacy.transactions_view') }}"
+                   class="nav-link {% if request.endpoint == 'pharmacy.transactions_view' %}active{% endif %}">
+                    <span>Stock Ledger</span>
                 </a>
                 {% endif %}
 
@@ -96,8 +103,14 @@
                 <div class="nav-section-label">Account</div>
                 <a href="{{ url_for('auth.profile') }}"
                    class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
-                    <span>Profile & Security</span>
+                    <span>Profile &amp; Security</span>
                 </a>
+                {% if current_user and current_user.role == 'admin' %}
+                <a href="{{ url_for('auth.users_view') }}"
+                   class="nav-link {% if request.endpoint == 'auth.users_view' %}active{% endif %}">
+                    <span>Staff &amp; Users</span>
+                </a>
+                {% endif %}
             </nav>
 
             {% if current_user %}

@@ -1,12 +1,14 @@
-"""Authentication and user profile routes."""
+"""Authentication, profile management, and admin staff user routes."""
 
 from urllib.parse import urlparse
 
-from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
 
+from extensions import db
+from models import User
 from services import auth_service
 from services.auth_service import AuthError
-from utils.decorators import login_required
+from utils.decorators import login_required, role_required
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -114,3 +116,68 @@ def profile():
             return render_template("auth/profile.html"), 400
 
     return render_template("auth/profile.html")
+
+
+@auth_bp.route("/profile/update", methods=["POST"])
+@login_required
+def update_profile():
+    try:
+        auth_service.update_own_profile(
+            user=g.current_user,
+            full_name=request.form.get("full_name", ""),
+            phone=request.form.get("phone", ""),
+            ip_address=request.remote_addr,
+        )
+        flash("Profile details updated.", "success")
+    except AuthError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("auth.profile"))
+
+
+@auth_bp.route("/users", methods=["GET", "POST"])
+@role_required("admin")
+def users_view():
+    if request.method == "POST":
+        try:
+            created = auth_service.create_staff_user(
+                full_name=request.form.get("full_name", ""),
+                email=request.form.get("email", ""),
+                phone=request.form.get("phone", ""),
+                role=request.form.get("role", ""),
+                password=request.form.get("password", ""),
+                actor_user=g.current_user,
+                ip_address=request.remote_addr,
+            )
+            flash(f"Staff user {created.full_name} ({created.role}) created.", "success")
+            return redirect(url_for("auth.users_view"))
+        except AuthError as exc:
+            flash(str(exc), "error")
+
+    role_filter = request.args.get("role", "")
+    search = request.args.get("q", "")
+    users = auth_service.list_users(role_filter=role_filter, search=search)
+    return render_template(
+        "auth/users.html",
+        users=users,
+        role_filter=role_filter,
+        search=search,
+    )
+
+
+@auth_bp.route("/users/<int:user_id>/toggle", methods=["POST"])
+@role_required("admin")
+def toggle_user_view(user_id: int):
+    target = db.session.get(User, user_id)
+    if target is None:
+        abort(404)
+    try:
+        updated = auth_service.toggle_user_active(
+            target,
+            actor_user=g.current_user,
+            ip_address=request.remote_addr,
+        )
+        state = "activated" if updated.is_active else "deactivated"
+        flash(f"Account for {updated.full_name} has been {state}.", "info")
+    except AuthError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("auth.users_view"))
