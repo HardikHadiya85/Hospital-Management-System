@@ -1,0 +1,99 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Appointments — CareCore HMS{% endblock %}
+{% block page_title %}Appointments &amp; Queue{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <form class="filter-bar" method="GET" action="{{ url_for('appointments.list_view') }}">
+        <input type="date" name="date" value="{{ selected_date }}">
+        {% if current_user.role in ['admin', 'receptionist'] %}
+        <select name="doctor_id">
+            <option value="">All Doctors</option>
+            {% for doc in doctors %}
+            <option value="{{ doc.id }}" {% if selected_doctor == doc.id %}selected{% endif %}>
+                {{ doc.user.full_name }} ({{ doc.department.name }})
+            </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <select name="status">
+            <option value="">All Statuses</option>
+            {% for st in statuses %}
+            <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>
+                {{ st.replace('_', ' ')|title }}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a href="{{ url_for('appointments.list_view', date=today_str) }}" class="btn btn-outline btn-sm">Today</a>
+        {% if selected_date or selected_status or selected_doctor %}
+        <a href="{{ url_for('appointments.list_view') }}" class="btn btn-outline btn-sm">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if current_user.role in ['admin', 'receptionist', 'patient'] %}
+    <a href="{{ url_for('appointments.book_view') }}" class="btn btn-primary">+ Book Appointment</a>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code / Token</th>
+                    <th>Date &amp; Time</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in appointments %}
+                <tr>
+                    <td>
+                        <span class="mrn-code">{{ appt.appointment_code }}</span>
+                        {% if appt.token_number %}
+                        <div style="font-size: 12px; color: var(--color-text-muted);">Token #{{ appt.token_number }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ appt.appointment_date }}</strong>
+                        <div style="font-size: 12px; color: var(--color-text-muted);">
+                            {{ appt.start_time.strftime('%H:%M') }} &ndash; {{ appt.end_time.strftime('%H:%M') }}
+                        </div>
+                    </td>
+                    <td>
+                        <strong>{{ appt.patient.full_name }}</strong>
+                        <div style="font-size: 12px; color: var(--color-text-muted);">{{ appt.patient.mrn }}</div>
+                    </td>
+                    <td>
+                        <strong>{{ appt.doctor.user.full_name }}</strong>
+                        <div style="font-size: 12px; color: var(--color-text-muted);">{{ appt.doctor.department.name }}</div>
+                    </td>
+                    <td>
+                        <span class="status-pill status-{{ appt.status }}">{{ appt.status.replace('_', ' ') }}</span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('appointments.detail_view', appt_id=appt.id) }}" class="btn btn-outline btn-sm">View</a>
+                        {% if current_user.role in ['admin', 'doctor'] and appt.status in ['scheduled', 'checked_in', 'in_progress', 'completed'] %}
+                        <a href="{{ url_for('appointments.consult_view', appt_id=appt.id) }}" class="btn btn-primary btn-sm">
+                            {{ 'View/Edit Notes' if appt.consultation else 'Consult' }}
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--color-text-muted); padding: 28px;">
+                        No appointments found for the selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

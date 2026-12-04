@@ -1,0 +1,128 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}{{ appt.appointment_code }} — CareCore HMS{% endblock %}
+{% block page_title %}Appointment Details{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('appointments.list_view') }}" class="btn btn-outline btn-sm">&larr; All Appointments</a>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        {% if current_user.role in ['admin', 'receptionist'] and appt.status == 'scheduled' %}
+        <form method="POST" action="{{ url_for('appointments.update_status_view', appt_id=appt.id) }}" style="margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="checked_in">
+            <button type="submit" class="btn btn-primary btn-sm">Check In Patient</button>
+        </form>
+        {% endif %}
+
+        {% if current_user.role in ['admin', 'doctor'] and appt.status in ['scheduled', 'checked_in'] %}
+        <form method="POST" action="{{ url_for('appointments.update_status_view', appt_id=appt.id) }}" style="margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="in_progress">
+            <button type="submit" class="btn btn-outline btn-sm">Start Consultation</button>
+        </form>
+        {% endif %}
+
+        {% if current_user.role in ['admin', 'doctor'] and appt.status in ['scheduled', 'checked_in', 'in_progress', 'completed'] %}
+        <a href="{{ url_for('appointments.consult_view', appt_id=appt.id) }}" class="btn btn-primary btn-sm">
+            {{ 'Edit Clinical Notes' if appt.consultation else 'Open Consultation' }}
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+        <div>
+            <span class="mrn-code">{{ appt.appointment_code }}</span>
+            <h2 style="margin: 4px 0 0;">
+                {{ appt.patient.full_name }}
+                <span style="font-weight: 400; color: var(--color-text-muted); font-size: 15px;">({{ appt.patient.mrn }})</span>
+            </h2>
+        </div>
+        <span class="status-pill status-{{ appt.status }}">{{ appt.status.replace('_', ' ') }}</span>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-field">
+            <span class="label">Doctor</span>
+            <strong>{{ appt.doctor.user.full_name }}</strong>
+            <div style="font-size: 12px; color: var(--color-text-muted);">{{ appt.doctor.department.name }}</div>
+        </div>
+        <div class="detail-field">
+            <span class="label">Scheduled Date &amp; Time</span>
+            <strong>{{ appt.appointment_date }}</strong>
+            <div style="font-size: 12px; color: var(--color-text-muted);">{{ appt.start_time.strftime('%H:%M') }} &ndash; {{ appt.end_time.strftime('%H:%M') }}</div>
+        </div>
+        <div class="detail-field">
+            <span class="label">Queue Token</span>
+            <strong>#{{ appt.token_number or '-' }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Consultation Fee</span>
+            <strong>${{ "%.2f"|format(appt.doctor.consultation_fee) }}</strong>
+        </div>
+    </div>
+
+    {% if appt.reason %}
+    <p style="margin: 16px 0 0;"><strong>Reason for Visit:</strong> {{ appt.reason }}</p>
+    {% endif %}
+    {% if appt.cancellation_reason %}
+    <p style="margin: 8px 0 0; color: var(--color-danger);"><strong>Cancellation Reason:</strong> {{ appt.cancellation_reason }}</p>
+    {% endif %}
+</section>
+
+{% if appt.consultation %}
+<section class="card" style="margin-bottom: 20px;">
+    <h3 class="card-title">Consultation Summary</h3>
+    <div class="detail-grid" style="margin: 12px 0 16px;">
+        <div class="detail-field">
+            <span class="label">Blood Pressure</span>
+            <strong>{{ appt.consultation.vitals_bp or 'N/A' }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Temperature</span>
+            <strong>{{ appt.consultation.vitals_temp ~ ' °C' if appt.consultation.vitals_temp is not none else 'N/A' }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Pulse</span>
+            <strong>{{ appt.consultation.vitals_pulse ~ ' bpm' if appt.consultation.vitals_pulse is not none else 'N/A' }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Weight</span>
+            <strong>{{ appt.consultation.vitals_weight ~ ' kg' if appt.consultation.vitals_weight is not none else 'N/A' }}</strong>
+        </div>
+    </div>
+
+    <p><strong>Symptoms:</strong> {{ appt.consultation.symptoms or 'None recorded' }}</p>
+    <p><strong>Diagnosis:</strong> {{ appt.consultation.diagnosis }}</p>
+    <p><strong>Treatment Notes:</strong> {{ appt.consultation.treatment_notes or 'None recorded' }}</p>
+    <p style="margin-bottom: 0;"><strong>Follow-Up Date:</strong> {{ appt.consultation.follow_up_date or 'Not scheduled' }}</p>
+</section>
+{% endif %}
+
+{% if appt.status in ['scheduled', 'checked_in'] %}
+<section class="card">
+    <h3 class="card-title">Manage Appointment Status</h3>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px;">
+        {% if (appt.status == 'scheduled' and current_user.role in ['admin', 'receptionist', 'patient']) or (appt.status == 'checked_in' and current_user.role in ['admin', 'receptionist']) %}
+        <form method="POST" action="{{ url_for('appointments.update_status_view', appt_id=appt.id) }}" style="display: flex; gap: 8px; flex-wrap: wrap; margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="cancelled">
+            <input type="text" name="cancellation_reason" placeholder="Cancellation reason (optional)" style="width: 240px;">
+            <button type="submit" class="btn btn-danger-outline btn-sm">Cancel Appointment</button>
+        </form>
+        {% endif %}
+
+        {% if current_user.role in ['admin', 'receptionist', 'doctor'] %}
+        <form method="POST" action="{{ url_for('appointments.update_status_view', appt_id=appt.id) }}" style="margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="no_show">
+            <button type="submit" class="btn btn-outline btn-sm">Mark No-Show</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

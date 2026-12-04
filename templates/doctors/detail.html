@@ -1,0 +1,132 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}{{ doctor.user.full_name }} — CareCore HMS{% endblock %}
+{% block page_title %}Doctor Profile & Schedule{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('doctors.list_view') }}" class="btn btn-outline btn-sm">&larr; All Doctors</a>
+    <div style="display: flex; gap: 8px;">
+        {% if doctor.status == 'available' and current_user.role in ['admin', 'receptionist', 'patient'] %}
+        <a href="{{ url_for('appointments.book_view', doctor_id=doctor.id) }}" class="btn btn-primary btn-sm">+ Book Appointment</a>
+        {% endif %}
+        {% if can_manage %}
+        <a href="{{ url_for('doctors.edit_view', doctor_id=doctor.id) }}" class="btn btn-outline btn-sm">Edit Profile</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+        <div>
+            <span class="mrn-code">{{ doctor.license_number }}</span>
+            <h2 style="margin: 4px 0 0;">{{ doctor.user.full_name }}</h2>
+            <div style="color: var(--color-text-muted);">{{ doctor.specialization }} &middot; {{ doctor.department.name }}</div>
+        </div>
+        <span class="status-pill status-{{ doctor.status }}">{{ doctor.status.replace('_', ' ') }}</span>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-field">
+            <span class="label">Qualification</span>
+            <strong>{{ doctor.qualification or 'MD' }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Experience</span>
+            <strong>{{ doctor.experience_years }} years</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Consultation Fee</span>
+            <strong>${{ "%.2f"|format(doctor.consultation_fee) }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Contact</span>
+            <strong>{{ doctor.user.phone or doctor.user.email }}</strong>
+        </div>
+    </div>
+</section>
+
+<div class="grid-2">
+    <section class="card">
+        <h3 class="card-title">Weekly Availability Schedule</h3>
+        <div class="table-wrap" style="margin-top: 12px;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Window</th>
+                        <th>Slot</th>
+                        {% if can_manage %}<th>Action</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slot in schedules %}
+                    <tr>
+                        <td><strong>{{ day_names[slot.day_of_week] }}</strong></td>
+                        <td>{{ slot.start_time.strftime('%H:%M') }} &ndash; {{ slot.end_time.strftime('%H:%M') }}</td>
+                        <td>{{ slot.slot_duration_mins }} mins</td>
+                        {% if can_manage %}
+                        <td>
+                            <form method="POST" action="{{ url_for('doctors.delete_schedule_view', doctor_id=doctor.id, schedule_id=slot.id) }}" style="margin: 0;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger-outline btn-sm">Remove</button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{{ 4 if can_manage else 3 }}" style="color: var(--color-text-muted); text-align: center;">
+                            No weekly schedule blocks configured yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if can_manage %}
+    <section class="card">
+        <h3 class="card-title">Add Availability Window</h3>
+        <p class="kpi-sub">Overlapping time windows on the same day are blocked automatically.</p>
+
+        <form method="POST" action="{{ url_for('doctors.add_schedule_view', doctor_id=doctor.id) }}" style="margin-top: 14px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="day_of_week">Day of Week</label>
+                <select id="day_of_week" name="day_of_week" required>
+                    {% for day in day_names %}
+                    <option value="{{ loop.index0 }}">{{ day }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="start_time">Start Time</label>
+                    <input type="time" id="start_time" name="start_time" value="09:00" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="end_time">End Time</label>
+                    <input type="time" id="end_time" name="end_time" value="13:00" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="slot_duration_mins">Slot Duration (Minutes)</label>
+                <select id="slot_duration_mins" name="slot_duration_mins">
+                    {% for dur in slot_durations %}
+                    <option value="{{ dur }}" {% if dur == 20 %}selected{% endif %}>{{ dur }} minutes</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Add Schedule Block</button>
+        </form>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

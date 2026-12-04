@@ -1,0 +1,10 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Server Error — CareCore HMS{% endblock %}
+{% block page_title %}Unexpected Error (500){% endblock %}
+{% block content %}
+<div class="card">
+    <h2 class="card-title">500 — Internal Server Error</h2>
+    <p style="color: var(--color-text-muted);">Something went wrong on our end. Please try again shortly.</p>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-sm">Return to Dashboard</a>
+</div>
+{% endblock %}

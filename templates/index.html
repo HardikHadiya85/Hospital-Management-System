@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}CareCore HMS — System Initialized{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+    <h1>Hospital Management System Ready</h1>
+    <p>
+        The Flask application factory, environment configuration, and SQLAlchemy MySQL layer
+        have been initialized cleanly. Modules will be built step by step from here.
+    </p>
+
+    <div class="status-grid">
+        <div class="status-item">
+            <span class="label">Framework</span>
+            <strong>Python Flask</strong>
+        </div>
+        <div class="status-item">
+            <span class="label">ORM / Database</span>
+            <strong>SQLAlchemy + MySQL</strong>
+        </div>
+        <div class="status-item">
+            <span class="label">Health Endpoint</span>
+            <a href="{{ url_for('main.health') }}">/health</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Not Found — CareCore HMS{% endblock %}
+{% block page_title %}Page Not Found (404){% endblock %}
+{% block content %}
+<div class="card">
+    <h2 class="card-title">404 — Resource Not Found</h2>
+    <p style="color: var(--color-text-muted);">The requested page or record could not be found.</p>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-sm">Return to Dashboard</a>
+</div>
+{% endblock %}

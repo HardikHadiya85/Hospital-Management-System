@@ -1,0 +1,110 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}{{ patient.full_name }} — CareCore HMS{% endblock %}
+{% block page_title %}Patient Profile{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    {% if current_user.role != 'patient' %}
+    <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">&larr; All Patients</a>
+    {% else %}
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline btn-sm">&larr; Dashboard</a>
+    {% endif %}
+
+    <div style="display: flex; gap: 8px;">
+        {% if current_user.role in ['admin', 'receptionist'] %}
+        <a href="{{ url_for('appointments.book_view', patient_id=patient.id) }}" class="btn btn-outline btn-sm">+ Book Appointment</a>
+        {% endif %}
+        {% if current_user.role in ['admin', 'receptionist', 'patient'] %}
+        <a href="{{ url_for('patients.edit_view', patient_id=patient.id) }}" class="btn btn-primary btn-sm">Edit Profile</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+        <div>
+            <span class="mrn-code">{{ patient.mrn }}</span>
+            <h2 style="margin: 4px 0 0;">{{ patient.full_name }}</h2>
+        </div>
+        <span class="role-badge">Blood Group: {{ patient.blood_group }}</span>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-field">
+            <span class="label">Phone</span>
+            <strong>{{ patient.phone }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Email</span>
+            <strong>{{ patient.email or 'Not provided' }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Date of Birth</span>
+            <strong>{{ patient.date_of_birth }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Gender</span>
+            <strong>{{ patient.gender|capitalize }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Portal Access</span>
+            <strong>{{ 'Active' if patient.user_id else 'Walk-in (No Portal)' }}</strong>
+        </div>
+        <div class="detail-field">
+            <span class="label">Emergency Contact</span>
+            <strong>{{ patient.emergency_contact_name or 'None' }}</strong>
+            {% if patient.emergency_contact_phone %}
+            <div style="font-size: 13px; color: var(--color-text-muted);">{{ patient.emergency_contact_phone }}</div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<div class="grid-2">
+    <section class="card">
+        <h3 class="card-title">Address</h3>
+        <p style="color: var(--color-text-muted); margin-bottom: 0;">{{ patient.address or 'No address recorded.' }}</p>
+    </section>
+
+    <section class="card">
+        <h3 class="card-title">Allergies & Clinical Notes</h3>
+        <p style="margin: 6px 0;"><strong>Allergies:</strong> {{ patient.allergies or 'None reported' }}</p>
+        <p style="margin: 6px 0 0; color: var(--color-text-muted);"><strong>Notes:</strong> {{ patient.medical_notes or 'No baseline notes.' }}</p>
+    </section>
+</div>
+
+<section class="card" style="margin-top: 20px;">
+    <h3 class="card-title">Recent Visits &amp; Consultations</h3>
+    <div class="table-wrap" style="margin-top: 12px;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Date &amp; Time</th>
+                    <th>Doctor</th>
+                    <th>Status</th>
+                    <th>Diagnosis</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in recent_appointments %}
+                <tr>
+                    <td><span class="mrn-code">{{ appt.appointment_code }}</span></td>
+                    <td>{{ appt.appointment_date }} &middot; {{ appt.start_time.strftime('%H:%M') }}</td>
+                    <td>{{ appt.doctor.user.full_name }}</td>
+                    <td><span class="status-pill status-{{ appt.status }}">{{ appt.status.replace('_', ' ') }}</span></td>
+                    <td>{{ appt.consultation.diagnosis if appt.consultation else '—' }}</td>
+                    <td><a href="{{ url_for('appointments.detail_view', appt_id=appt.id) }}" class="btn btn-outline btn-sm">View</a></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--color-text-muted);">No visits recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

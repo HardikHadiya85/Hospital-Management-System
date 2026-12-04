@@ -1,0 +1,69 @@
+{% extends 'layouts/auth_base.html' %}
+
+{% block title %}Patient Registration — CareCore HMS{% endblock %}
+{% block card_class %}wide{% endblock %}
+{% block heading %}Patient Portal Registration{% endblock %}
+{% block subheading %}Register to book appointments and access your medical records{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('auth.register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-grid">
+        <div class="form-group full">
+            <label for="full_name">Full Name</label>
+            <input type="text" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}" placeholder="+1-555-0100" required>
+        </div>
+
+        <div class="form-group">
+            <label for="date_of_birth">Date of Birth</label>
+            <input type="date" id="date_of_birth" name="date_of_birth" value="{{ form.get('date_of_birth', '') }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender" required>
+                <option value="">Select gender</option>
+                <option value="male" {% if form.get('gender') == 'male' %}selected{% endif %}>Male</option>
+                <option value="female" {% if form.get('gender') == 'female' %}selected{% endif %}>Female</option>
+                <option value="other" {% if form.get('gender') == 'other' %}selected{% endif %}>Other</option>
+            </select>
+        </div>
+
+        <div class="form-group full">
+            <label for="blood_group">Blood Group (Optional)</label>
+            <select id="blood_group" name="blood_group">
+                {% for bg in ['Unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+                    <option value="{{ bg }}" {% if form.get('blood_group', 'Unknown') == bg %}selected{% endif %}>{{ bg }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="Min 8 chars, upper, lower, digit" required>
+        </div>
+
+        <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password" id="confirm_password" name="confirm_password" required>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Register Patient Account</button>
+</form>
+
+<div class="auth-footer">
+    Already registered? <a href="{{ url_for('auth.login') }}">Sign in instead</a>
+</div>
+{% endblock %}

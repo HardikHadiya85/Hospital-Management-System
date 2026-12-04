@@ -1,0 +1,102 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Consultation — {{ appt.appointment_code }}{% endblock %}
+{% block page_title %}Clinical Consultation{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('appointments.detail_view', appt_id=appt.id) }}" class="btn btn-outline btn-sm">&larr; Back to Appointment</a>
+    <span class="mrn-code">{{ appt.appointment_code }} &middot; Token #{{ appt.token_number or '-' }}</span>
+</div>
+
+{% if appt.patient.allergies %}
+<div class="alert alert-warning" style="margin-bottom: 18px;">
+    <span><strong>Allergy Alert ({{ appt.patient.full_name }}):</strong> {{ appt.patient.allergies }}</span>
+</div>
+{% endif %}
+
+<div class="grid-2">
+    <section class="card">
+        <h2 class="card-title">Vitals, Diagnosis &amp; Treatment</h2>
+        <p class="kpi-sub">
+            Patient: <strong>{{ appt.patient.full_name }}</strong> ({{ appt.patient.mrn }}, {{ appt.patient.gender|capitalize }}, Blood: {{ appt.patient.blood_group }})
+        </p>
+
+        <form method="POST" style="margin-top: 16px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="vitals_bp">Blood Pressure</label>
+                    <input type="text" id="vitals_bp" name="vitals_bp" value="{{ form.get('vitals_bp', '') }}" placeholder="120/80 mmHg">
+                </div>
+
+                <div class="form-group">
+                    <label for="vitals_temp">Temperature (°C)</label>
+                    <input type="number" step="0.1" id="vitals_temp" name="vitals_temp" value="{{ form.get('vitals_temp', '') }}" placeholder="36.8">
+                </div>
+
+                <div class="form-group">
+                    <label for="vitals_pulse">Pulse (bpm)</label>
+                    <input type="number" id="vitals_pulse" name="vitals_pulse" value="{{ form.get('vitals_pulse', '') }}" placeholder="72">
+                </div>
+
+                <div class="form-group">
+                    <label for="vitals_weight">Weight (kg)</label>
+                    <input type="number" step="0.01" id="vitals_weight" name="vitals_weight" value="{{ form.get('vitals_weight', '') }}" placeholder="70.5">
+                </div>
+
+                <div class="form-group full">
+                    <label for="symptoms">Presenting Symptoms</label>
+                    <textarea id="symptoms" name="symptoms" rows="2" placeholder="Patient symptoms & complaints">{{ form.get('symptoms', '') }}</textarea>
+                </div>
+
+                <div class="form-group full">
+                    <label for="diagnosis">Diagnosis</label>
+                    <textarea id="diagnosis" name="diagnosis" rows="3" placeholder="Primary clinical diagnosis" required>{{ form.get('diagnosis', '') }}</textarea>
+                </div>
+
+                <div class="form-group full">
+                    <label for="treatment_notes">Treatment Plan &amp; Advice</label>
+                    <textarea id="treatment_notes" name="treatment_notes" rows="3" placeholder="Clinical instructions, tests ordered, lifestyle advice">{{ form.get('treatment_notes', '') }}</textarea>
+                </div>
+
+                <div class="form-group full">
+                    <label for="follow_up_date">Follow-Up Date (Optional)</label>
+                    <input type="date" id="follow_up_date" name="follow_up_date" min="{{ appt.appointment_date.isoformat() }}" value="{{ form.get('follow_up_date', '') }}">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Consultation &amp; Complete Visit</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">Patient Medical History</h2>
+        <p class="kpi-sub">Baseline notes and recent prior consultations.</p>
+
+        {% if appt.patient.medical_notes %}
+        <div class="dept-item" style="margin-top: 12px;">
+            <strong>Baseline Intake Notes</strong>
+            <span>{{ appt.patient.medical_notes }}</span>
+        </div>
+        {% endif %}
+
+        <div class="dept-list" style="margin-top: 12px;">
+            {% for prev in past_consultations %}
+            <div class="dept-item">
+                <strong>{{ prev.created_at.strftime('%Y-%m-%d') }} &mdash; {{ prev.doctor.user.full_name }}</strong>
+                <span><strong>Diagnosis:</strong> {{ prev.diagnosis }}</span>
+                {% if prev.treatment_notes %}
+                <div style="font-size: 12px; color: var(--color-text-muted); margin-top: 4px;">{{ prev.treatment_notes }}</div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="dept-item">
+                <span>No prior consultations recorded for this patient.</span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

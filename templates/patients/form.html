@@ -1,0 +1,105 @@
+{% extends 'layouts/base.html' %}
+
+{% set is_edit = (mode == 'edit') %}
+{% set is_self = (current_user.role == 'patient') %}
+
+{% block title %}{{ 'Edit Patient' if is_edit else 'Register Patient' }} — CareCore HMS{% endblock %}
+{% block page_title %}{{ 'Update Patient Profile' if is_edit else 'Register New Patient' }}{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('patients.detail_view', patient_id=patient.id) if is_edit else url_for('patients.list_view') }}" class="btn btn-outline btn-sm">
+        &larr; Back
+    </a>
+</div>
+
+<section class="card" style="max-width: 820px;">
+    <h2 class="card-title">{{ 'Edit Patient: ' + patient.mrn if is_edit else 'Patient Demographics & Medical Details' }}</h2>
+
+    <form method="POST" style="margin-top: 16px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            {% if not is_self %}
+            <div class="form-group">
+                <label for="full_name">Full Name</label>
+                <input type="text" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" placeholder="Optional unless portal account enabled">
+            </div>
+
+            <div class="form-group">
+                <label for="date_of_birth">Date of Birth</label>
+                <input type="date" id="date_of_birth" name="date_of_birth" value="{{ form.get('date_of_birth', '') }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="gender">Gender</label>
+                <select id="gender" name="gender" required>
+                    <option value="">Select gender</option>
+                    {% for g_opt in ['male', 'female', 'other'] %}
+                    <option value="{{ g_opt }}" {% if form.get('gender') == g_opt %}selected{% endif %}>{{ g_opt|capitalize }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="blood_group">Blood Group</label>
+                <select id="blood_group" name="blood_group">
+                    {% for bg in blood_groups %}
+                    <option value="{{ bg }}" {% if form.get('blood_group', 'Unknown') == bg %}selected{% endif %}>{{ bg }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}" required>
+            </div>
+
+            <div class="form-group full">
+                <label for="address">Residential Address</label>
+                <textarea id="address" name="address" rows="2">{{ form.get('address', '') }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="emergency_contact_name">Emergency Contact Name</label>
+                <input type="text" id="emergency_contact_name" name="emergency_contact_name" value="{{ form.get('emergency_contact_name', '') }}">
+            </div>
+
+            <div class="form-group">
+                <label for="emergency_contact_phone">Emergency Contact Phone</label>
+                <input type="tel" id="emergency_contact_phone" name="emergency_contact_phone" value="{{ form.get('emergency_contact_phone', '') }}">
+            </div>
+
+            {% if not is_self %}
+            <div class="form-group full">
+                <label for="allergies">Known Allergies</label>
+                <textarea id="allergies" name="allergies" rows="2" placeholder="Drug, food, or environmental allergies">{{ form.get('allergies', '') }}</textarea>
+            </div>
+
+            <div class="form-group full">
+                <label for="medical_notes">Baseline Medical Notes</label>
+                <textarea id="medical_notes" name="medical_notes" rows="2" placeholder="Chronic conditions or intake notes">{{ form.get('medical_notes', '') }}</textarea>
+            </div>
+            {% endif %}
+
+            {% if not is_edit %}
+            <div class="form-group full" style="border-top: 1px solid var(--color-border); padding-top: 14px;">
+                <label class="checkbox-row" style="margin-bottom: 8px;">
+                    <input type="checkbox" id="create_portal_account" name="create_portal_account" {% if form.get('create_portal_account') %}checked{% endif %}>
+                    <span>Also create a Patient Portal login account</span>
+                </label>
+                <input type="password" id="portal_password" name="portal_password" placeholder="Portal password (if enabled: min 8 chars, upper, lower, digit)">
+            </div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">{{ 'Save Changes' if is_edit else 'Register Patient' }}</button>
+    </form>
+</section>
+{% endblock %}

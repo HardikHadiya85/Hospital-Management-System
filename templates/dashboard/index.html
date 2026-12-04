@@ -1,0 +1,72 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Dashboard — CareCore HMS{% endblock %}
+{% block page_title %}{{ role|capitalize }} Dashboard{% endblock %}
+
+{% block content %}
+<section class="grid-kpi">
+    {% for kpi in kpis %}
+    <article class="card">
+        <div class="kpi-label">{{ kpi.label }}</div>
+        <div class="kpi-value">{{ kpi.value }}</div>
+        <div class="kpi-sub">{{ kpi.hint }}</div>
+    </article>
+    {% endfor %}
+</section>
+
+<div class="grid-2">
+    <section class="card">
+        <h2 class="card-title">Active Hospital Departments</h2>
+        <p class="kpi-sub">Live departments loaded from MySQL via SQLAlchemy.</p>
+        <div class="dept-list">
+            {% for dept in departments %}
+            <div class="dept-item">
+                <strong>{{ dept.name }}</strong>
+                <span>{{ dept.description or 'Clinical department' }}</span>
+            </div>
+            {% else %}
+            <div class="dept-item">
+                <span>No active departments seeded yet. Run <code>flask seed</code>.</span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">Workspace Access &amp; Quick Actions</h2>
+        <p style="color: var(--color-text-muted); margin-top: 4px;">
+            Signed in as <strong>{{ current_user.full_name }}</strong> with role
+            <span class="role-badge">{{ role }}</span>.
+        </p>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0;">
+            <a href="{{ url_for('appointments.list_view') }}" class="btn btn-primary btn-sm">Appointments Queue</a>
+            {% if role in ['admin', 'receptionist', 'patient'] %}
+            <a href="{{ url_for('appointments.book_view') }}" class="btn btn-outline btn-sm">+ Book Appointment</a>
+            {% endif %}
+            {% if role in ['admin', 'receptionist'] %}
+            <a href="{{ url_for('patients.create_view') }}" class="btn btn-outline btn-sm">+ Register Patient</a>
+            <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">Patient Directory</a>
+            {% elif role == 'doctor' %}
+            <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">Patient Directory</a>
+                {% if current_user.doctor_profile %}
+                <a href="{{ url_for('doctors.detail_view', doctor_id=current_user.doctor_profile.id) }}" class="btn btn-outline btn-sm">My Schedule</a>
+                {% endif %}
+            {% elif role == 'patient' %}
+            <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">My Medical Profile</a>
+            {% endif %}
+            <a href="{{ url_for('doctors.list_view') }}" class="btn btn-outline btn-sm">Browse Doctors</a>
+            {% if role == 'admin' %}
+            <a href="{{ url_for('doctors.create_view') }}" class="btn btn-outline btn-sm">+ Add Doctor</a>
+            <a href="{{ url_for('doctors.departments_view') }}" class="btn btn-outline btn-sm">Departments</a>
+            {% endif %}
+        </div>
+
+        <ul style="color: var(--color-text-muted); padding-left: 20px; margin-bottom: 0;">
+            <li><strong>Active Now:</strong> Auth/RBAC, Patient Registry, Doctor Schedules, Slot-based Appointments &amp; Clinical Consultations.</li>
+            <li><strong>Next Module:</strong> Pharmacy Medicine Inventory &amp; Prescription Dispensing.</li>
+            <li><strong>Upcoming:</strong> Billing &amp; Payments, Analytics &amp; CSV Reports.</li>
+        </ul>
+    </section>
+</div>
+{% endblock %}

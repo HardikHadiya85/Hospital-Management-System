@@ -1,0 +1,75 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Doctors & Schedules — CareCore HMS{% endblock %}
+{% block page_title %}Doctors Directory{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <form class="filter-bar" method="GET" action="{{ url_for('doctors.list_view') }}">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search doctor, specialization, license...">
+        <select name="department_id">
+            <option value="">All Departments</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}" {% if selected_dept == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="status">
+            <option value="">All Statuses</option>
+            {% for st in statuses %}
+            <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st.replace('_', ' ')|title }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+    </form>
+
+    <div style="display: flex; gap: 10px;">
+        <a href="{{ url_for('doctors.departments_view') }}" class="btn btn-outline">Departments</a>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('doctors.create_view') }}" class="btn btn-primary">+ Add Doctor</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Doctor</th>
+                    <th>Department</th>
+                    <th>Specialization</th>
+                    <th>Fee</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doctor in doctors %}
+                <tr>
+                    <td>
+                        <strong>{{ doctor.user.full_name }}</strong>
+                        <div style="font-size: 12px; color: var(--color-text-muted);">{{ doctor.license_number }} &middot; {{ doctor.qualification or 'MD' }}</div>
+                    </td>
+                    <td>{{ doctor.department.name }}</td>
+                    <td>{{ doctor.specialization }}</td>
+                    <td>${{ "%.2f"|format(doctor.consultation_fee) }}</td>
+                    <td><span class="status-pill status-{{ doctor.status }}">{{ doctor.status.replace('_', ' ') }}</span></td>
+                    <td>
+                        <a href="{{ url_for('doctors.detail_view', doctor_id=doctor.id) }}" class="btn btn-outline btn-sm">Profile &amp; Schedule</a>
+                        {% if current_user.role == 'admin' or (current_user.role == 'doctor' and doctor.user_id == current_user.id) %}
+                        <a href="{{ url_for('doctors.edit_view', doctor_id=doctor.id) }}" class="btn btn-outline btn-sm">Edit</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--color-text-muted); padding: 28px;">
+                        No doctors matched your filter criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

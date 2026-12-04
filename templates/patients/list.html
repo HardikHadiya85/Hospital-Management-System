@@ -1,0 +1,79 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Patients — CareCore HMS{% endblock %}
+{% block page_title %}Patient Directory{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <form class="filter-bar" method="GET" action="{{ url_for('patients.list_view') }}">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search by name, MRN, or phone...">
+        <button type="submit" class="btn btn-outline btn-sm">Search</button>
+        {% if search %}
+            <a href="{{ url_for('patients.list_view') }}" class="btn btn-outline btn-sm">Clear</a>
+        {% endif %}
+    </form>
+
+    {% if current_user.role in ['admin', 'receptionist'] %}
+    <a href="{{ url_for('patients.create_view') }}" class="btn btn-primary">+ Register Patient</a>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>MRN</th>
+                    <th>Patient Name</th>
+                    <th>Phone</th>
+                    <th>Gender / DOB</th>
+                    <th>Blood Group</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for patient in patients %}
+                <tr>
+                    <td><span class="mrn-code">{{ patient.mrn }}</span></td>
+                    <td>
+                        <strong>{{ patient.full_name }}</strong>
+                        {% if patient.email %}
+                        <div style="font-size: 12px; color: var(--color-text-muted);">{{ patient.email }}</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ patient.phone }}</td>
+                    <td>{{ patient.gender|capitalize }} &middot; {{ patient.date_of_birth }}</td>
+                    <td><span class="role-badge">{{ patient.blood_group }}</span></td>
+                    <td>
+                        <a href="{{ url_for('patients.detail_view', patient_id=patient.id) }}" class="btn btn-outline btn-sm">View</a>
+                        {% if current_user.role in ['admin', 'receptionist'] %}
+                        <a href="{{ url_for('patients.edit_view', patient_id=patient.id) }}" class="btn btn-outline btn-sm">Edit</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--color-text-muted); padding: 28px;">
+                        No patients matched your query.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        <span>Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} total)</span>
+        <div style="display: flex; gap: 8px;">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('patients.list_view', page=pagination.prev_num, q=search) }}" class="btn btn-outline btn-sm">Previous</a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('patients.list_view', page=pagination.next_num, q=search) }}" class="btn btn-outline btn-sm">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

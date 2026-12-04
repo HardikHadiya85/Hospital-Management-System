@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Dashboard — CareCore HMS{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-mark">+</span>
+                <span>CareCore HMS</span>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Main navigation">
+                <div class="nav-section-label">Overview</div>
+                <a href="{{ url_for('dashboard.index') }}"
+                   class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                    <span>Dashboard</span>
+                </a>
+
+                {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
+                <div class="nav-section-label">Clinical & Front Desk</div>
+                <a href="{{ url_for('patients.list_view') }}"
+                   class="nav-link {% if request.blueprint == 'patients' %}active{% endif %}">
+                    <span>Patients</span>
+                </a>
+                {% elif current_user and current_user.role == 'patient' %}
+                <div class="nav-section-label">My Care</div>
+                <a href="{{ url_for('patients.list_view') }}"
+                   class="nav-link {% if request.blueprint == 'patients' %}active{% endif %}">
+                    <span>My Medical Profile</span>
+                </a>
+                {% endif %}
+
+                {% if current_user %}
+                <a href="{{ url_for('doctors.list_view') }}"
+                   class="nav-link {% if request.endpoint in ['doctors.list_view', 'doctors.create_view', 'doctors.detail_view', 'doctors.edit_view'] %}active{% endif %}">
+                    <span>Doctors &amp; Schedules</span>
+                </a>
+                {% endif %}
+
+                {% if current_user and current_user.role == 'admin' %}
+                <a href="{{ url_for('doctors.departments_view') }}"
+                   class="nav-link {% if request.endpoint == 'doctors.departments_view' %}active{% endif %}">
+                    <span>Departments</span>
+                </a>
+                {% endif %}
+
+                <a href="{{ url_for('appointments.list_view') }}"
+                   class="nav-link {% if request.blueprint == 'appointments' %}active{% endif %}">
+                    <span>Appointments</span>
+                </a>
+
+                {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
+                <div class="nav-section-label">Pharmacy & Finance</div>
+                <a href="#" class="nav-link disabled">
+                    <span>Pharmacy Inventory</span>
+                    <span class="nav-pill">Next</span>
+                </a>
+                {% endif %}
+
+                {% if current_user and current_user.role in ['admin', 'receptionist', 'patient'] %}
+                <a href="#" class="nav-link disabled">
+                    <span>Billing & Payments</span>
+                    <span class="nav-pill">Next</span>
+                </a>
+                {% endif %}
+
+                {% if current_user and current_user.role in ['admin', 'doctor', 'receptionist'] %}
+                <div class="nav-section-label">Insights</div>
+                <a href="#" class="nav-link disabled">
+                    <span>Reports & Analytics</span>
+                    <span class="nav-pill">Next</span>
+                </a>
+                {% endif %}
+
+                <div class="nav-section-label">Account</div>
+                <a href="{{ url_for('auth.profile') }}"
+                   class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
+                    <span>Profile & Security</span>
+                </a>
+            </nav>
+
+            {% if current_user %}
+            <div class="sidebar-footer">
+                <div style="font-weight: 600; color: #f8fafc;">{{ current_user.full_name }}</div>
+                <div style="color: #94a3b8; font-size: 12px;">{{ current_user.email }}</div>
+            </div>
+            {% endif %}
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">&#9776;</button>
+                    <h1 class="page-title">{% block page_title %}Hospital Dashboard{% endblock %}</h1>
+                </div>
+
+                {% if current_user %}
+                <div class="topbar-right">
+                    <span class="role-badge">{{ current_user.role }}</span>
+                    <form action="{{ url_for('auth.logout') }}" method="POST" style="margin: 0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline btn-sm">Sign Out</button>
+                    </form>
+                </div>
+                {% endif %}
+            </header>
+
+            <main class="content">
+                {% include 'components/flash.html' %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

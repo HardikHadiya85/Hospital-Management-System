@@ -1,0 +1,75 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Book Appointment — CareCore HMS{% endblock %}
+{% block page_title %}Book Appointment{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+    <a href="{{ url_for('appointments.list_view') }}" class="btn btn-outline btn-sm">&larr; Back to Appointments</a>
+</div>
+
+<section class="card" style="max-width: 820px;">
+    <h2 class="card-title">Schedule a Clinic Visit</h2>
+    <p class="kpi-sub">Real-time slots are computed from each doctor's weekly schedule, preventing double bookings.</p>
+
+    <form method="POST" style="margin-top: 16px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            {% if current_user.role == 'patient' and own_patient %}
+            <div class="form-group full">
+                <label>Patient</label>
+                <input type="text" value="{{ own_patient.full_name }} ({{ own_patient.mrn }})" disabled>
+            </div>
+            {% else %}
+            <div class="form-group full">
+                <label for="patient_id">Select Patient</label>
+                <select id="patient_id" name="patient_id" required>
+                    <option value="">Choose a patient</option>
+                    {% for pat in patients %}
+                    <option value="{{ pat.id }}" {% if form.get('patient_id')|string == pat.id|string %}selected{% endif %}>
+                        {{ pat.full_name }} ({{ pat.mrn }} &middot; {{ pat.phone }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="doctor_id">Select Doctor</label>
+                <select id="doctor_id" name="doctor_id" required>
+                    <option value="">Choose an available doctor</option>
+                    {% for doc in doctors %}
+                    <option value="{{ doc.id }}" {% if form.get('doctor_id')|string == doc.id|string %}selected{% endif %}>
+                        {{ doc.user.full_name }} — {{ doc.department.name }} (${{ "%.2f"|format(doc.consultation_fee) }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="appointment_date">Appointment Date</label>
+                <input type="date" id="appointment_date" name="appointment_date" min="{{ today_str }}" value="{{ form.get('appointment_date', today_str) }}" required>
+            </div>
+
+            <div class="form-group full">
+                <label for="start_time">Available Time Slot</label>
+                <input type="hidden" id="start_time" name="start_time" value="{{ form.get('start_time', '') }}">
+                <div id="slotMessage" class="kpi-sub">Select a doctor and appointment date to view available slots.</div>
+                <div id="slotGrid" class="slot-grid"></div>
+            </div>
+
+            <div class="form-group full">
+                <label for="reason">Reason for Visit (Optional)</label>
+                <input type="text" id="reason" name="reason" value="{{ form.get('reason', '') }}" placeholder="e.g., Routine checkup, chest pain follow-up">
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Confirm Appointment</button>
+    </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/appointments.js') }}"></script>
+{% endblock %}
